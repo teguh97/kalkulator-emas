@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Emas – Gold Deal</title>
+<style>
+  :root {
+    --bg: #faf7f0;
+    --card: #ffffff;
+    --ink: #2b2417;
+    --muted: #7a6f5c;
+    --line: #ece4d3;
+    --gold: #b8860b;
+    --gold-soft: #fbf3dc;
+    --green: #1f7a3a;
+    --red: #b3261e;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    background: linear-gradient(135deg, #8a6508, #d4a72c);
+    color: #fff; padding: 18px 16px;
+  }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 0; opacity: .9; font-size: 13px; }
+  main { max-width: 1000px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  main > * { min-width: 0; }
+  section.card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px;
+  }
+  h2 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  h2 .step {
+    background: var(--gold); color: #fff; border-radius: 50%;
+    width: 22px; height: 22px; font-size: 12px; display: inline-grid; place-items: center;
+  }
+  textarea, input, select {
+    width: 100%; font: inherit; color: inherit; padding: 9px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  }
+  textarea { min-height: 150px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  textarea:focus, input:focus, select:focus { outline: 2px solid #e6c766; border-color: var(--gold); }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+  button {
+    font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  }
+  button:hover { border-color: var(--gold); }
+  button.primary { background: var(--gold); border-color: var(--gold); color: #fff; font-weight: 600; }
+  button.primary:hover { background: #a07508; }
+  button.danger { color: var(--red); }
+  button.small { padding: 4px 9px; font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid-form { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    padding: 3px 10px; border-radius: 999px; font-size: 13px;
+    border: 1px solid var(--line); background: var(--gold-soft); cursor: pointer;
+  }
+  .chip.active { background: var(--gold); color: #fff; border-color: var(--gold); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .msg { font-size: 13px; margin-top: 8px; }
+  .msg.ok { color: var(--green); }
+  .msg.err { color: var(--red); }
+  .stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fffdf7; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat .s { font-size: 12px; color: var(--muted); }
+  .stat.hero { background: var(--gold-soft); border-color: #e9d397; }
+  .stat.hero .v { font-size: 24px; color: #7a5806; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: #fdfaf2; }
+  th:first-child, td:first-child, td.l, th.l { text-align: left; }
+  td.note { white-space: normal; min-width: 120px; color: var(--muted); font-size: 13px; }
+  tfoot td { font-weight: 700; background: #fdfaf2; }
+  .num { font-variant-numeric: tabular-nums; }
+  .price-box { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 12px; }
+  .price-box table td, .price-box table th { padding: 5px 8px; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    background: var(--gold-soft); color: #7a5806; font-size: 12px; font-weight: 600;
+  }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .empty { text-align: center; color: var(--muted); padding: 20px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 16px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kalkulator Emas – Gold Deal</h1>
+  <p>Tempel harga terkini, catat emas Anda, lihat total gram &amp; nilai uangnya. Data tersimpan di browser ini (localStorage).</p>
+</header>
+
+<main>
+  <!-- 1. HARGA -->
+  <section class="card" id="sec-harga">
+    <h2><span class="step">1</span> Harga Terkini</h2>
+    <textarea id="pasteBox" placeholder="Tempel (paste) teks harga dari Gold Deal di sini…"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="btnParse">Proses Harga</button>
+      <button id="btnClipboard">Tempel dari Clipboard</button>
+      <span class="muted">Harga diproses otomatis saat Anda paste.</span>
+    </div>
+    <div id="parseMsg" class="msg"></div>
+
+    <div id="priceInfo"></div>
+
+    <details style="margin-top:10px" id="historyBox">
+      <summary>Riwayat harga tersimpan</summary>
+      <div id="priceHistory" style="margin-top:8px"></div>
+    </details>
+  </section>
+
+  <!-- 2. INPUT EMAS -->
+  <section class="card" id="sec-input">
+    <h2><span class="step">2</span> <span id="formTitle">Tambah Emas Saya</span></h2>
+    <form id="holdingForm" autocomplete="off">
+      <div class="grid-form">
+        <div>
+          <label for="fGram">Berat per keping (gram)</label>
+          <input id="fGram" inputmode="decimal" placeholder="mis. 0,5 atau 10" required>
+          <div class="chips" id="gramChips"></div>
+        </div>
+        <div>
+          <label for="fQty">Jumlah keping</label>
+          <input id="fQty" type="number" min="1" step="1" value="1" required>
+        </div>
+        <div>
+          <label for="fJenis">Jenis (untuk harga buyback)</label>
+          <select id="fJenis"></select>
+        </div>
+        <div>
+          <label for="fBuyPrice">Harga beli per keping (opsional)</label>
+          <input id="fBuyPrice" inputmode="numeric" placeholder="mis. 2.475.000">
+        </div>
+        <div>
+          <label for="fBuyDate">Tanggal beli (opsional)</label>
+          <input id="fBuyDate" type="date">
+        </div>
+        <div>
+          <label for="fNote">Catatan (opsional)</label>
+          <input id="fNote" placeholder="mis. kado ulang tahun">
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" type="submit" id="btnSubmit">+ Tambah</button>
+        <button type="button" id="btnCancelEdit" hidden>Batal</button>
+        <span id="formMsg" class="msg"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- 3. RINGKASAN -->
+  <section class="card" id="sec-ringkasan">
+    <h2><span class="step">3</span> Ringkasan Kepemilikan</h2>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnCopy" class="small">Salin Ringkasan</button>
+      <span id="copyMsg" class="muted"></span>
+    </div>
+  </section>
+
+  <!-- 4. RINCIAN -->
+  <section class="card" id="sec-rincian">
+    <h2><span class="step">4</span> Rincian Emas Saya</h2>
+    <div class="table-wrap" id="holdingTable"></div>
+    <h2 style="margin-top:18px; font-size:14px">Rekap per Jenis</h2>
+    <div class="table-wrap" id="jenisTable"></div>
+  </section>
+
+  <!-- 5. DATA -->
+  <section class="card">
+    <h2>Cadangan Data</h2>
+    <p class="muted" style="margin-top:0">Data hanya tersimpan di browser ini. Unduh cadangan secara berkala agar tidak hilang saat cache/riwayat browser dibersihkan.</p>
+    <div class="row">
+      <button id="btnExport">Unduh Cadangan (JSON)</button>
+      <button id="btnImport">Pulihkan dari File</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button id="btnClearAll" class="danger">Hapus Semua Data</button>
+    </div>
+    <div id="dataMsg" class="msg"></div>
+  </section>
+</main>
+
+<footer>Nilai buyback = berat × harga buyback per gram sesuai jenis. Hanya perkiraan; harga akhir mengikuti toko.</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Penyimpanan ---------- */
+  const STORAGE_KEY = 'kalkulatorEmas.v1';
+  const DEFAULT_JENIS = ['Redmark', 'Non-Redmark', 'Albino / Certibol', 'Retro', 'Ijo', 'Selain Antam'];
+  const DEFAULT_GRAMS = [0.5, 1, 2, 3, 5, 10, 25, 50, 100];
+  const MAX_PRICE_HISTORY = 100;
+
+  let state = load();
+  let editingId = null;
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        return {
+          holdings: Array.isArray(s.holdings) ? s.holdings : [],
+          prices: Array.isArray(s.prices) ? s.prices : [],
+          activePriceId: s.activePriceId || null
+        };
+      }
+    } catch (e) { console.error(e); }
+    return { holdings: [], prices: [], activePriceId: null };
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      alert('Gagal menyimpan ke localStorage: ' + e.message);
+    }
+  }
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  /* ---------- Format & parsing angka ---------- */
+  const fmtRp = n => (n == null || isNaN(n)) ? '–' : 'Rp ' + Math.round(n).toLocaleString('id-ID');
+  const fmtGram = n => (Math.round(n * 1000) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 3 }) + ' gr';
+  const fmtNum = n => Math.round(n).toLocaleString('id-ID');
+  const fmtPct = n => (n >= 0 ? '+' : '−') + Math.abs(n).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + '%';
+
+  // Harga: ambil semua digit ("2,260,000" / "2.260.000" / "Rp 2.260.000" -> 2260000)
+  function parsePrice(str) {
+    if (str == null) return NaN;
+    const d = String(str).replace(/[^\d]/g, '');
+    return d ? Number(d) : NaN;
+  }
+
+  // Berat: "0,5" / "0.5" / "10" -> angka
+  function parseGram(str) {
+    if (str == null) return NaN;
+    const s = String(str).trim().replace(/\s/g, '').replace(/gr(am)?$/i, '').replace(',', '.');
+    return s === '' ? NaN : Number(s);
+  }
+
+  const sameGram = (a, b) => Math.abs(a - b) < 1e-9;
+  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* ---------- Parser teks harga Gold Deal ---------- */
+  const DATE_RE = /((senin|selasa|rabu|kamis|jum'?at|sabtu|minggu),?\s*)?\d{1,2}\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+\d{4}/i;
+  const SELL_RE = /^\s*(\d+(?:[.,]\d+)?)\s*gr(?:am)?\s*[:=]\s*(?:rp\.?\s*)?([\d.,]+)\s*$/i;
+  const KV_RE = /^\s*(.+?)\s*[:=]\s*(?:rp\.?\s*)?([\d][\d.,]*)\s*$/i;
+  const RANGE_RE = /(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)\s*gr(?:am)?/i;
+
+  function parsePriceText(text) {
+    const lines = String(text || '').split(/\r?\n/);
+    const result = { date: '', product: '', sell: [], buyback: [] };
+    let section = 'sell';
+    let lastPlainLine = '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+
+      if (!result.date) {
+        const m = line.match(DATE_RE);
+        if (m) { result.date = m[0].trim(); continue; }
+      }
+      if (/buy\s*back/i.test(line) && !KV_RE.test(line)) { section = 'buyback'; continue; }
+
+      if (section === 'sell') {
+        const m = line.match(SELL_RE);
+        if (m) {
+          if (!result.product && lastPlainLine && !/gold\s*deal/i.test(lastPlainLine)) result.product = lastPlainLine;
+          const gram = parseGram(m[1]);
+          const price = parsePrice(m[2]);
+          if (gram > 0 && price > 0) {
+            const existing = result.sell.find(x => sameGram(x.gram, gram));
+            if (existing) existing.price = price; else result.sell.push({ gram, price });
+          }
+          continue;
+        }
+        if (!KV_RE.test(line)) lastPlainLine = line;
+      } else {
+        const m = line.match(KV_RE);
+        if (m) {
+          const name = m[1].replace(/\s+/g, ' ').trim();
+          const price = parsePrice(m[2]);
+          if (!(price > 0)) continue;
+          const r = name.match(RANGE_RE);
+          const base = name.replace(RANGE_RE, '').replace(/\s+/g, ' ').trim() || name;
+          result.buyback.push({
+            name, base, price,
+            min: r ? parseGram(r[1]) : null,
+            max: r ? parseGram(r[2]) : null
+          });
+        }
+      }
+    }
+    result.sell.sort((a, b) => a.gram - b.gram);
+    return result;
+  }
+
+  /* ---------- Harga aktif & perhitungan ---------- */
+  function activePrice() {
+    if (!state.prices.length) return null;
+    return state.prices.find(p => p.id === state.activePriceId) || state.prices[0];
+  }
+
+  function jenisList() {
+    const p = activePrice();
+    const list = [];
+    const src = p && p.buyback.length ? p.buyback.map(b => b.base) : DEFAULT_JENIS;
+    for (const b of src) if (!list.some(x => norm(x) === norm(b))) list.push(b);
+    // pastikan jenis yang sudah dipakai di data tetap muncul
+    for (const h of state.holdings) if (!list.some(x => norm(x) === norm(h.jenis))) list.push(h.jenis);
+    return list;
+  }
+
+  function gramOptions() {
+    const p = activePrice();
+    return p && p.sell.length ? p.sell.map(s => s.gram) : DEFAULT_GRAMS;
+  }
+
+  // Cari harga buyback per gram berdasarkan jenis & berat
+  function buybackFor(jenis, gram, price) {
+    if (!price) return null;
+    const cands = price.buyback.filter(b => norm(b.base) === norm(jenis));
+    if (!cands.length) return null;
+    const ranged = cands.filter(b => b.min != null && b.max != null);
+    if (ranged.length) {
+      const inRange = ranged.find(b => gram >= b.min - 1e-9 && gram <= b.max + 1e-9);
+      if (inRange) return inRange;
+      // di luar rentang: pilih rentang terdekat
+      let best = null, bestDist = Infinity;
+      for (const b of ranged) {
+        const d = gram < b.min ? b.min - gram : gram - b.max;
+        if (d < bestDist) { bestDist = d; best = b; }
+      }
+      return best;
+    }
+    return cands[0];
+  }
+
+  function sellFor(gram, price) {
+    if (!price) return null;
+    const s = price.sell.find(x => sameGram(x.gram, gram));
+    return s ? s.price : null;
+  }
+
+  function computeRows() {
+    const price = activePrice();
+    return state.holdings.map(h => {
+      const totalGram = h.gram * h.qty;
+      const bb = buybackFor(h.jenis, h.gram, price);
+      const bbPerGram = bb ? bb.price : null;
+      const bbValue = bbPerGram != null ? totalGram * bbPerGram : null;
+      const sellUnit = sellFor(h.gram, price);
+      const sellValue = sellUnit != null ? sellUnit * h.qty : null;
+      const modal = h.buyPrice > 0 ? h.buyPrice * h.qty : null;
+      const pl = (modal != null && bbValue != null) ? bbValue - modal : null;
+      return { h, totalGram, bb, bbPerGram, bbValue, sellUnit, sellValue, modal, pl };
+    });
+  }
+
+  function computeSummary(rows) {
+    const s = {
+      totalGram: 0, totalPcs: 0, bbValue: 0, bbMissing: 0,
+      sellValue: 0, sellCount: 0, sellMissing: 0,
+      modal: 0, modalBb: 0, modalCount: 0
+    };
+    for (const r of rows) {
+      s.totalGram += r.totalGram;
+      s.totalPcs += r.h.qty;
+      if (r.bbValue != null) s.bbValue += r.bbValue; else s.bbMissing++;
+      if (r.sellValue != null) { s.sellValue += r.sellValue; s.sellCount++; } else s.sellMissing++;
+      if (r.modal != null && r.bbValue != null) {
+        s.modal += r.modal; s.modalBb += r.bbValue; s.modalCount++;
+      }
+    }
+    s.pl = s.modalBb - s.modal;
+    s.plPct = s.modal > 0 ? (s.pl / s.modal) * 100 : 0;
+    s.avgBb = s.totalGram > 0 && s.bbMissing === 0 ? s.bbValue / s.totalGram : null;
+    return s;
+  }
+
+  /* ---------- Render ---------- */
+  const $ = id => document.getElementById(id);
+
+  function renderPriceInfo() {
+    const p = activePrice();
+    const box = $('priceInfo');
+    if (!p) {
+      box.innerHTML = '<p class="muted" style="margin:10px 0 0">Belum ada harga. Tempel teks harga Gold Deal di atas.</p>';
+      return;
+    }
+    const isLatest = p.id === state.prices[0].id;
+    let html = '<div class="row" style="margin-top:12px">' +
+      '<span class="badge">' + escapeHtml(p.date || 'Tanpa tanggal') + '</span>' +
+      (isLatest ? '' : '<span class="muted">(harga lama dipilih)</span>') +
+      '<span class="muted">disimpan ' + new Date(p.savedAt).toLocaleString('id-ID') + '</span>' +
+      '</div><div class="price-box">';
+
+    html += '<div><div class="muted" style="margin-bottom:4px">Harga jual ' + escapeHtml(p.product || '') + '</div>';
+    if (p.sell.length) {
+      html += '<table><thead><tr><th class="l">Berat</th><th>Harga</th><th>Per gram</th></tr></thead><tbody>';
+      for (const s of p.sell) {
+        html += '<tr><td>' + fmtGram(s.gram) + '</td><td class="num">' + fmtNum(s.price) +
+          '</td><td class="num muted">' + fmtNum(s.price / s.gram) + '</td></tr>';
+      }
+      html += '</tbody></table>';
+    } else html += '<p class="muted">Tidak ada data harga jual.</p>';
+    html += '</div>';
+
+    html += '<div><div class="muted" style="margin-bottom:4px">Harga buyback (per gram)</div>';
+    if (p.buyback.length) {
+      html += '<table><thead><tr><th class="l">Jenis</th><th>Per gram</th></tr></thead><tbody>';
+      for (const b of p.buyback) {
+        html += '<tr><td class="l">' + escapeHtml(b.name) + '</td><td class="num">' + fmtNum(b.price) + '</td></tr>';
+      }
+      html += '</tbody></table>';
+    } else html += '<p class="muted">Tidak ada data buyback.</p>';
+    html += '</div></div>';
+    box.innerHTML = html;
+  }
+
+  function renderPriceHistory() {
+    const box = $('priceHistory');
+    if (!state.prices.length) { box.innerHTML = '<p class="muted">Belum ada riwayat.</p>'; return; }
+    const active = activePrice();
+    let html = '<table><thead><tr><th class="l">Tanggal harga</th><th>Buyback Redmark/gr</th><th>Disimpan</th><th></th></tr></thead><tbody>';
+    for (const p of state.prices) {
+      const bb = p.buyback[0];
+      html += '<tr><td class="l">' + escapeHtml(p.date || '–') + (p.id === active.id ? ' <span class="badge">aktif</span>' : '') + '</td>' +
+        '<td class="num">' + (bb ? fmtNum(bb.price) : '–') + '</td>' +
+        '<td class="muted">' + new Date(p.savedAt).toLocaleString('id-ID') + '</td>' +
+        '<td><div class="row" style="justify-content:flex-end">' +
+        (p.id === active.id ? '' : '<button class="small" data-use-price="' + p.id + '">Pakai</button>') +
+        '<button class="small danger" data-del-price="' + p.id + '">Hapus</button></div></td></tr>';
+    }
+    html += '</tbody></table>';
+    box.innerHTML = html;
+  }
+
+  function renderFormOptions() {
+    const sel = $('fJenis');
+    const current = sel.value;
+    sel.innerHTML = jenisList().map(j => '<option>' + escapeHtml(j) + '</option>').join('');
+    if (current && jenisList().some(j => j === current)) sel.value = current;
+    renderChips();
+  }
+
+  function renderChips() {
+    const g = parseGram($('fGram').value);
+    $('gramChips').innerHTML = gramOptions().map(x =>
+      '<span class="chip' + (sameGram(x, g) ? ' active' : '') + '" data-gram="' + x + '">' +
+      x.toLocaleString('id-ID') + '</span>').join('');
+  }
+
+  function renderStats(s) {
+    const price = activePrice();
+    const plClass = s.pl >= 0 ? 'pos' : 'neg';
+    let html = '';
+    html += stat('hero', 'Total emas', fmtGram(s.totalGram), fmtNum(s.totalPcs) + ' keping');
+    html += stat('hero', 'Uang jika dijual hari ini (buyback)',
+      price ? fmtRp(s.bbValue) : '–',
+      !price ? 'Tempel harga terlebih dahulu'
+        : (s.bbMissing ? s.bbMissing + ' item tanpa harga buyback' :
+          (s.avgBb ? 'rata-rata ' + fmtRp(s.avgBb) + '/gr' : '')));
+    html += stat('', 'Nilai jika beli baru hari ini',
+      price && s.sellCount ? fmtRp(s.sellValue) : '–',
+      s.sellMissing ? s.sellMissing + ' item tanpa harga jual pecahan' : 'harga jual ' + (price && price.product ? price.product : 'toko'));
+    if (s.modalCount) {
+      html += stat('', 'Total modal (harga beli)', fmtRp(s.modal),
+        s.modalCount + ' dari ' + state.holdings.length + ' item ada harga belinya');
+      html += stat('', 'Untung / rugi (vs buyback)',
+        '<span class="' + plClass + '">' + (s.pl >= 0 ? '+' : '−') + fmtRp(Math.abs(s.pl)) + '</span>',
+        '<span class="' + plClass + '">' + fmtPct(s.plPct) + '</span> dari modal');
+    } else {
+      html += stat('', 'Untung / rugi', '–', 'Isi "harga beli" pada item untuk melihat untung/rugi');
+    }
+    $('stats').innerHTML = html;
+  }
+
+  function stat(cls, k, v, s) {
+    return '<div class="stat ' + cls + '"><div class="k">' + k + '</div><div class="v">' + v +
+      '</div><div class="s">' + (s || '') + '</div></div>';
+  }
+
+  function renderHoldingTable(rows, s) {
+    if (!rows.length) {
+      $('holdingTable').innerHTML = '<div class="empty">Belum ada emas yang dicatat. Tambahkan di langkah 2.</div>';
+      $('jenisTable').innerHTML = '';
+      return;
+    }
+    let html = '<table><thead><tr>' +
+      '<th class="l">Berat</th><th>Jml</th><th class="l">Jenis</th><th>Total gram</th>' +
+      '<th>Buyback/gr</th><th>Nilai buyback</th><th>Harga baru</th><th>Modal</th><th>Untung/rugi</th>' +
+      '<th class="l">Tgl beli</th><th class="l">Catatan</th><th></th></tr></thead><tbody>';
+    for (const r of rows) {
+      const h = r.h;
+      html += '<tr>' +
+        '<td>' + fmtGram(h.gram) + '</td>' +
+        '<td class="num">' + fmtNum(h.qty) + '</td>' +
+        '<td class="l">' + escapeHtml(h.jenis) + (r.bb && r.bb.min != null ? '<div class="muted">' + escapeHtml(r.bb.name) + '</div>' : '') + '</td>' +
+        '<td class="num">' + fmtGram(r.totalGram) + '</td>' +
+        '<td class="num">' + (r.bbPerGram != null ? fmtNum(r.bbPerGram) : '–') + '</td>' +
+        '<td class="num"><b>' + fmtRp(r.bbValue) + '</b></td>' +
+        '<td class="num">' + fmtRp(r.sellValue) + '</td>' +
+        '<td class="num">' + fmtRp(r.modal) + '</td>' +
+        '<td class="num ' + (r.pl == null ? '' : r.pl >= 0 ? 'pos' : 'neg') + '">' +
+          (r.pl == null ? '–' : (r.pl >= 0 ? '+' : '−') + fmtNum(Math.abs(r.pl))) + '</td>' +
+        '<td class="l">' + (h.buyDate ? new Date(h.buyDate + 'T00:00:00').toLocaleDateString('id-ID') : '–') + '</td>' +
+        '<td class="note">' + escapeHtml(h.note || '') + '</td>' +
+        '<td><div class="row" style="flex-wrap:nowrap">' +
+          '<button class="small" data-edit="' + h.id + '">Ubah</button>' +
+          '<button class="small danger" data-del="' + h.id + '">Hapus</button></div></td>' +
+        '</tr>';
+    }
+    html += '</tbody><tfoot><tr>' +
+      '<td>Total</td><td class="num">' + fmtNum(s.totalPcs) + '</td><td></td>' +
+      '<td class="num">' + fmtGram(s.totalGram) + '</td><td></td>' +
+      '<td class="num">' + fmtRp(activePrice() ? s.bbValue : null) + '</td>' +
+      '<td class="num">' + fmtRp(s.sellCount ? s.sellValue : null) + '</td>' +
+      '<td class="num">' + fmtRp(s.modalCount ? s.modal : null) + '</td>' +
+      '<td class="num ' + (s.pl >= 0 ? 'pos' : 'neg') + '">' + (s.modalCount ? (s.pl >= 0 ? '+' : '−') + fmtNum(Math.abs(s.pl)) : '–') + '</td>' +
+      '<td colspan="3"></td></tr></tfoot></table>';
+    $('holdingTable').innerHTML = html;
+
+    // rekap per jenis
+    const groups = new Map();
+    for (const r of rows) {
+      const key = r.h.jenis;
+      const g = groups.get(key) || { jenis: key, pcs: 0, gram: 0, bb: 0, bbOk: true };
+      g.pcs += r.h.qty; g.gram += r.totalGram;
+      if (r.bbValue != null) g.bb += r.bbValue; else g.bbOk = false;
+      groups.set(key, g);
+    }
+    let jh = '<table><thead><tr><th class="l">Jenis</th><th>Keping</th><th>Total gram</th><th>Nilai buyback</th><th>Porsi</th></tr></thead><tbody>';
+    for (const g of groups.values()) {
+      const share = s.totalGram > 0 ? g.gram / s.totalGram * 100 : 0;
+      jh += '<tr><td class="l">' + escapeHtml(g.jenis) + '</td><td class="num">' + fmtNum(g.pcs) + '</td>' +
+        '<td class="num">' + fmtGram(g.gram) + '</td><td class="num">' + (g.bbOk ? fmtRp(g.bb) : '–') + '</td>' +
+        '<td class="num">' + share.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%</td></tr>';
+    }
+    jh += '</tbody></table>';
+    $('jenisTable').innerHTML = jh;
+  }
+
+  function renderAll() {
+    renderPriceInfo();
+    renderPriceHistory();
+    renderFormOptions();
+    const rows = computeRows();
+    const s = computeSummary(rows);
+    renderStats(s);
+    renderHoldingTable(rows, s);
+  }
+
+  /* ---------- Aksi: harga ---------- */
+  function setMsg(el, text, ok) {
+    el.textContent = text;
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
+
+  function processPaste() {
+    const text = $('pasteBox').value;
+    if (!text.trim()) { setMsg($('parseMsg'), 'Teks harga masih kosong.', false); return; }
+    const parsed = parsePriceText(text);
+    if (!parsed.sell.length && !parsed.buyback.length) {
+      setMsg($('parseMsg'), 'Format harga tidak dikenali. Pastikan ada baris seperti "1gr : 2,475,000" dan bagian "Harga Buyback".', false);
+      return;
+    }
+    // jika tanggal & isi sama dengan yang sudah ada, perbarui saja
+    const dup = state.prices.find(p => p.date && p.date === parsed.date &&
+      JSON.stringify(p.sell) === JSON.stringify(parsed.sell) &&
+      JSON.stringify(p.buyback) === JSON.stringify(parsed.buyback));
+    if (dup) {
+      state.prices = [dup].concat(state.prices.filter(p => p !== dup));
+      state.activePriceId = dup.id;
+    } else {
+      const entry = Object.assign({ id: uid(), savedAt: new Date().toISOString(), raw: text }, parsed);
+      state.prices.unshift(entry);
+      state.prices = state.prices.slice(0, MAX_PRICE_HISTORY);
+      state.activePriceId = entry.id;
+    }
+    save();
+    $('pasteBox').value = '';
+    let msg = 'Harga ' + (parsed.date || '(tanpa tanggal)') + ' tersimpan: ' +
+      parsed.sell.length + ' pecahan harga jual, ' + parsed.buyback.length + ' jenis buyback.';
+    if (!parsed.buyback.length) msg += ' Perhatian: harga buyback tidak ditemukan.';
+    setMsg($('parseMsg'), msg, !!parsed.buyback.length);
+    renderAll();
+  }
+
+  $('btnParse').addEventListener('click', processPaste);
+  $('pasteBox').addEventListener('paste', () => setTimeout(processPaste, 0));
+  $('btnClipboard').addEventListener('click', async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      $('pasteBox').value = t;
+      processPaste();
+    } catch (e) {
+      setMsg($('parseMsg'), 'Browser tidak mengizinkan membaca clipboard. Silakan paste manual (Ctrl+V / tekan lama → Tempel) ke kotak di atas.', false);
+    }
+  });
+
+  $('priceHistory').addEventListener('click', e => {
+    const use = e.target.closest('[data-use-price]');
+    const del = e.target.closest('[data-del-price]');
+    if (use) {
+      state.activePriceId = use.dataset.usePrice;
+      save(); renderAll();
+    } else if (del) {
+      if (!confirm('Hapus harga ini dari riwayat?')) return;
+      state.prices = state.prices.filter(p => p.id !== del.dataset.delPrice);
+      if (state.activePriceId === del.dataset.delPrice) state.activePriceId = state.prices[0] ? state.prices[0].id : null;
+      save(); renderAll();
+    }
+  });
+
+  /* ---------- Aksi: kepemilikan ---------- */
+  $('gramChips').addEventListener('click', e => {
+    const c = e.target.closest('[data-gram]');
+    if (!c) return;
+    $('fGram').value = Number(c.dataset.gram).toLocaleString('id-ID');
+    renderChips();
+  });
+  $('fGram').addEventListener('input', renderChips);
+
+  function resetForm() {
+    editingId = null;
+    $('holdingForm').reset();
+    $('fQty').value = 1;
+    $('formTitle').textContent = 'Tambah Emas Saya';
+    $('btnSubmit').textContent = '+ Tambah';
+    $('btnCancelEdit').hidden = true;
+    renderChips();
+  }
+
+  $('holdingForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const gram = parseGram($('fGram').value);
+    const qty = parseInt($('fQty').value, 10);
+    const buyPriceRaw = $('fBuyPrice').value.trim();
+    const buyPrice = buyPriceRaw ? parsePrice(buyPriceRaw) : null;
+    const msg = $('formMsg');
+    if (!(gram > 0)) { setMsg(msg, 'Berat tidak valid.', false); return; }
+    if (!(qty > 0)) { setMsg(msg, 'Jumlah keping minimal 1.', false); return; }
+    if (buyPriceRaw && !(buyPrice > 0)) { setMsg(msg, 'Harga beli tidak valid.', false); return; }
+
+    const data = {
+      gram, qty,
+      jenis: $('fJenis').value || 'Redmark',
+      buyPrice: buyPrice || null,
+      buyDate: $('fBuyDate').value || '',
+      note: $('fNote').value.trim()
+    };
+    if (editingId) {
+      const h = state.holdings.find(x => x.id === editingId);
+      if (h) Object.assign(h, data, { updatedAt: new Date().toISOString() });
+      setMsg(msg, 'Perubahan disimpan.', true);
+    } else {
+      state.holdings.push(Object.assign({ id: uid(), createdAt: new Date().toISOString() }, data));
+      setMsg(msg, 'Ditambahkan: ' + qty + ' × ' + fmtGram(gram) + ' ' + data.jenis + '.', true);
+    }
+    save();
+    const keepJenis = data.jenis;
+    resetForm();
+    renderAll();
+    $('fJenis').value = keepJenis;
+  });
+
+  $('btnCancelEdit').addEventListener('click', () => { resetForm(); $('formMsg').textContent = ''; });
+
+  $('holdingTable').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]');
+    const del = e.target.closest('[data-del]');
+    if (ed) {
+      const h = state.holdings.find(x => x.id === ed.dataset.edit);
+      if (!h) return;
+      editingId = h.id;
+      $('fGram').value = h.gram.toLocaleString('id-ID');
+      $('fQty').value = h.qty;
+      $('fJenis').value = h.jenis;
+      $('fBuyPrice').value = h.buyPrice ? fmtNum(h.buyPrice) : '';
+      $('fBuyDate').value = h.buyDate || '';
+      $('fNote').value = h.note || '';
+      $('formTitle').textContent = 'Ubah Data Emas';
+      $('btnSubmit').textContent = 'Simpan Perubahan';
+      $('btnCancelEdit').hidden = false;
+      $('formMsg').textContent = '';
+      renderChips();
+      $('sec-input').scrollIntoView({ behavior: 'smooth' });
+    } else if (del) {
+      const h = state.holdings.find(x => x.id === del.dataset.del);
+      if (!h || !confirm('Hapus ' + h.qty + ' × ' + fmtGram(h.gram) + ' ' + h.jenis + '?')) return;
+      state.holdings = state.holdings.filter(x => x.id !== h.id);
+      if (editingId === h.id) resetForm();
+      save(); renderAll();
+    }
+  });
+
+  // format harga beli saat mengetik
+  $('fBuyPrice').addEventListener('input', e => {
+    const n = parsePrice(e.target.value);
+    e.target.value = isNaN(n) ? '' : fmtNum(n);
+  });
+
+  /* ---------- Salin ringkasan ---------- */
+  $('btnCopy').addEventListener('click', async () => {
+    const p = activePrice();
+    const rows = computeRows();
+    const s = computeSummary(rows);
+    const lines = ['Emas Saya' + (p && p.date ? ' – harga ' + p.date : '')];
+    for (const r of rows) {
+      lines.push('• ' + r.h.qty + ' × ' + fmtGram(r.h.gram) + ' ' + r.h.jenis + ' = ' + fmtRp(r.bbValue));
+    }
+    lines.push('Total: ' + fmtGram(s.totalGram) + ' (' + s.totalPcs + ' keping)');
+    lines.push('Nilai buyback: ' + fmtRp(s.bbValue));
+    if (s.modalCount) lines.push('Modal: ' + fmtRp(s.modal) + ' | Untung/rugi: ' + (s.pl >= 0 ? '+' : '−') + fmtRp(Math.abs(s.pl)) + ' (' + fmtPct(s.plPct) + ')');
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      $('copyMsg').textContent = 'Ringkasan disalin.';
+    } catch (e) {
+      prompt('Salin teks berikut:', text);
+    }
+    setTimeout(() => { $('copyMsg').textContent = ''; }, 2500);
+  });
+
+  /* ---------- Cadangan data ---------- */
+  $('btnExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(Object.assign({ app: 'kalkulator-emas', version: 1, exportedAt: new Date().toISOString() }, state), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'emas-saya-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('btnImport').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data.holdings) || !Array.isArray(data.prices)) throw new Error('format tidak sesuai');
+      if (!confirm('Ganti semua data saat ini dengan isi file "' + file.name + '"?')) return;
+      state = { holdings: data.holdings, prices: data.prices, activePriceId: data.activePriceId || null };
+      save(); resetForm(); renderAll();
+      setMsg($('dataMsg'), 'Data dipulihkan: ' + state.holdings.length + ' item emas, ' + state.prices.length + ' riwayat harga.', true);
+    } catch (err) {
+      setMsg($('dataMsg'), 'Gagal membaca file: ' + err.message, false);
+    }
+  });
+  $('btnClearAll').addEventListener('click', () => {
+    if (!confirm('Hapus SEMUA data emas dan riwayat harga di browser ini? Tindakan ini tidak bisa dibatalkan.')) return;
+    state = { holdings: [], prices: [], activePriceId: null };
+    save(); resetForm(); renderAll();
+    setMsg($('dataMsg'), 'Semua data dihapus.', true);
+  });
+
+  // sinkron jika dibuka di beberapa tab
+  window.addEventListener('storage', e => {
+    if (e.key === STORAGE_KEY) { state = load(); renderAll(); }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
