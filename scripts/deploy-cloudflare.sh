@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Deploy kalkulator emas ke Cloudflare Workers + custom domain.
-# Butuh: node, curl, python3, dan CLOUDFLARE_API_TOKEN (izin: Workers Scripts Edit,
-# Workers Routes Edit, DNS Edit, Zone Read untuk zona domain).
+# Butuh: node, curl, python3, dan salah satu:
+#   - CLOUDFLARE_API_TOKEN (izin: Workers Scripts Edit, Workers Routes Edit, DNS Edit, Zone Read), atau
+#   - CLOUDFLARE_API_KEY (Global API Key) + CLOUDFLARE_EMAIL (email akun Cloudflare).
 set -euo pipefail
 
 WORKER_NAME="${WORKER_NAME:-kalkulator-emas}"
@@ -9,10 +10,15 @@ HOSTNAME_FQDN="${HOSTNAME_FQDN:-emas.kop.web.id}"
 ZONE_NAME="${ZONE_NAME:-kop.web.id}"
 COMPAT_DATE="${COMPAT_DATE:-2026-12-01}"
 API="https://api.cloudflare.com/client/v4"
-: "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN terlebih dahulu}"
 
 cd "$(dirname "$0")/.."
-AUTH=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")
+if [[ -n "${CLOUDFLARE_API_TOKEN:-}" ]]; then
+  AUTH=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")
+elif [[ -n "${CLOUDFLARE_API_KEY:-}" && -n "${CLOUDFLARE_EMAIL:-}" ]]; then
+  AUTH=(-H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" -H "X-Auth-Email: ${CLOUDFLARE_EMAIL}")
+else
+  echo "Set CLOUDFLARE_API_TOKEN, atau CLOUDFLARE_API_KEY + CLOUDFLARE_EMAIL." >&2; exit 1
+fi
 
 json() { python3 -c "import json,sys; d=json.load(sys.stdin); $1"; }
 check() { python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0) if d.get('success') else (print('GAGAL:', json.dumps(d.get('errors')), file=sys.stderr), sys.exit(1))"; }
