@@ -1,2 +1,27 @@
+# Hasil build
 dist/
 node_modules/
+
+# File rahasia / kredensial — jangan pernah di-commit
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials.json
+
+# Data lokal Wrangler / Cloudflare
+.wrangler/
+.cloudflare/
+
+# Cadangan data emas pribadi (hasil "Unduh Cadangan")
+emas-saya-*.json
+
+# Lain-lain
+.DS_Store
+*.log
