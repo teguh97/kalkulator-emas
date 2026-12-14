@@ -23,6 +23,7 @@
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   header {
+    position: relative;
     background: linear-gradient(135deg, #8a6508, #d4a72c);
     color: #fff; padding: 18px 16px;
   }
@@ -92,14 +93,64 @@
   }
   details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   .empty { text-align: center; color: var(--muted); padding: 20px; }
+  .header-inner { max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .account { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .account .who { font-weight: 600; font-size: 14px; }
+  .account button { background: rgba(255,255,255,.95); border-color: transparent; padding: 6px 12px; font-size: 14px; }
+  .sync-pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.2); white-space: nowrap; }
+  .sync-pill.ok { background: #e6f4ea; color: var(--green); }
+  .sync-pill.err { background: #fde8e7; color: var(--red); }
+  dialog { border: none; border-radius: var(--radius); padding: 0; width: min(380px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(30,20,0,.45); }
+  .dlg-body { padding: 18px; display: grid; gap: 10px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+  .tabs button { border: none; border-radius: 0; padding: 12px; background: #fdfaf2; color: var(--muted); font-weight: 600; }
+  .tabs button.active { background: #fff; color: var(--ink); box-shadow: inset 0 -3px 0 var(--gold); }
   footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 16px 24px; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Kalkulator Emas – Gold Deal</h1>
-  <p>Tempel harga terkini, catat emas Anda, lihat total gram &amp; nilai uangnya. Data tersimpan di browser ini (localStorage).</p>
+  <div class="header-inner">
+    <div>
+      <h1>Kalkulator Emas – Gold Deal</h1>
+      <p>Tempel harga terkini, catat emas Anda, lihat total gram &amp; nilai uangnya.</p>
+    </div>
+    <div class="account" id="accountBar">
+      <span class="sync-pill" id="syncPill">Hanya di perangkat ini</span>
+      <span class="who" id="whoAmI" hidden></span>
+      <button id="btnLogin">Masuk / Daftar</button>
+      <button id="btnLogout" hidden>Keluar</button>
+    </div>
+  </div>
 </header>
+
+<dialog id="authDialog">
+  <div class="tabs">
+    <button type="button" id="tabLogin" class="active">Masuk</button>
+    <button type="button" id="tabRegister">Daftar</button>
+  </div>
+  <form id="authForm" class="dlg-body" autocomplete="on">
+    <div>
+      <label for="aUser">Username</label>
+      <input id="aUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" placeholder="mis. teguh">
+    </div>
+    <div>
+      <label for="aPass">Password</label>
+      <input id="aPass" name="password" type="password" autocomplete="current-password" required minlength="8">
+    </div>
+    <div id="aPass2Wrap" hidden>
+      <label for="aPass2">Ulangi password</label>
+      <input id="aPass2" type="password" autocomplete="new-password" minlength="8">
+    </div>
+    <p class="muted" id="authHint" style="margin:0">Masuk agar data emas tersimpan di cloud dan sama di semua perangkat.</p>
+    <div class="row">
+      <button class="primary" type="submit" id="btnAuthSubmit">Masuk</button>
+      <button type="button" id="btnAuthCancel">Batal</button>
+    </div>
+    <div id="authMsg" class="msg"></div>
+  </form>
+</dialog>
 
 <main>
   <!-- 1. HARGA -->
@@ -181,7 +232,7 @@
   <!-- 5. DATA -->
   <section class="card">
     <h2>Cadangan Data</h2>
-    <p class="muted" style="margin-top:0">Data hanya tersimpan di browser ini. Unduh cadangan secara berkala agar tidak hilang saat cache/riwayat browser dibersihkan.</p>
+    <p class="muted" style="margin-top:0" id="dataNote">Tanpa login, data hanya tersimpan di browser ini. Masuk / daftar agar data tersimpan di cloud dan bisa dibuka di perangkat lain. Cadangan file JSON tetap bisa diunduh kapan saja.</p>
     <div class="row">
       <button id="btnExport">Unduh Cadangan (JSON)</button>
       <button id="btnImport">Pulihkan dari File</button>
@@ -212,22 +263,43 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        return {
-          holdings: Array.isArray(s.holdings) ? s.holdings : [],
-          prices: Array.isArray(s.prices) ? s.prices : [],
-          activePriceId: s.activePriceId || null
-        };
+        return normalizeState(s);
       }
     } catch (e) { console.error(e); }
-    return { holdings: [], prices: [], activePriceId: null };
+    return emptyState();
   }
 
-  function save() {
+  function emptyState() {
+    return { holdings: [], prices: [], activePriceId: null, deleted: {} };
+  }
+
+  function normalizeState(s) {
+    s = s || {};
+    return {
+      holdings: Array.isArray(s.holdings) ? s.holdings : [],
+      prices: Array.isArray(s.prices) ? s.prices : [],
+      activePriceId: s.activePriceId || null,
+      deleted: s.deleted && typeof s.deleted === 'object' ? s.deleted : {}
+    };
+  }
+
+  function saveLocal() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
       alert('Gagal menyimpan ke localStorage: ' + e.message);
     }
+  }
+
+  // simpan lokal + jadwalkan sinkron ke cloud (jika login)
+  function save() {
+    saveLocal();
+    markDirty();
+  }
+
+  // catat item yang dihapus agar tidak muncul lagi saat sinkron antar perangkat
+  function tombstone(id) {
+    if (id) state.deleted[id] = new Date().toISOString();
   }
 
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -591,14 +663,15 @@
       JSON.stringify(p.sell) === JSON.stringify(parsed.sell) &&
       JSON.stringify(p.buyback) === JSON.stringify(parsed.buyback));
     if (dup) {
+      dup.savedAt = new Date().toISOString();
       state.prices = [dup].concat(state.prices.filter(p => p !== dup));
-      state.activePriceId = dup.id;
     } else {
-      const entry = Object.assign({ id: uid(), savedAt: new Date().toISOString(), raw: text }, parsed);
+      const entry = Object.assign({ id: uid(), savedAt: new Date().toISOString() }, parsed);
       state.prices.unshift(entry);
+      for (const old of state.prices.slice(MAX_PRICE_HISTORY)) tombstone(old.id);
       state.prices = state.prices.slice(0, MAX_PRICE_HISTORY);
-      state.activePriceId = entry.id;
     }
+    state.activePriceId = null; // null = selalu pakai harga terbaru
     save();
     $('pasteBox').value = '';
     let msg = 'Harga ' + (parsed.date || '(tanpa tanggal)') + ' tersimpan: ' +
@@ -624,12 +697,13 @@
     const use = e.target.closest('[data-use-price]');
     const del = e.target.closest('[data-del-price]');
     if (use) {
-      state.activePriceId = use.dataset.usePrice;
+      state.activePriceId = use.dataset.usePrice === state.prices[0].id ? null : use.dataset.usePrice;
       save(); renderAll();
     } else if (del) {
       if (!confirm('Hapus harga ini dari riwayat?')) return;
       state.prices = state.prices.filter(p => p.id !== del.dataset.delPrice);
-      if (state.activePriceId === del.dataset.delPrice) state.activePriceId = state.prices[0] ? state.prices[0].id : null;
+      tombstone(del.dataset.delPrice);
+      if (state.activePriceId === del.dataset.delPrice) state.activePriceId = null;
       save(); renderAll();
     }
   });
@@ -676,7 +750,8 @@
       if (h) Object.assign(h, data, { updatedAt: new Date().toISOString() });
       setMsg(msg, 'Perubahan disimpan.', true);
     } else {
-      state.holdings.push(Object.assign({ id: uid(), createdAt: new Date().toISOString() }, data));
+      const now = new Date().toISOString();
+      state.holdings.push(Object.assign({ id: uid(), createdAt: now, updatedAt: now }, data));
       setMsg(msg, 'Ditambahkan: ' + qty + ' × ' + fmtGram(gram) + ' ' + data.jenis + '.', true);
     }
     save();
@@ -711,6 +786,7 @@
       const h = state.holdings.find(x => x.id === del.dataset.del);
       if (!h || !confirm('Hapus ' + h.qty + ' × ' + fmtGram(h.gram) + ' ' + h.jenis + '?')) return;
       state.holdings = state.holdings.filter(x => x.id !== h.id);
+      tombstone(h.id);
       if (editingId === h.id) resetForm();
       save(); renderAll();
     }
@@ -761,27 +837,283 @@
     try {
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.holdings) || !Array.isArray(data.prices)) throw new Error('format tidak sesuai');
-      if (!confirm('Ganti semua data saat ini dengan isi file "' + file.name + '"?')) return;
-      state = { holdings: data.holdings, prices: data.prices, activePriceId: data.activePriceId || null };
-      save(); resetForm(); renderAll();
+      if (!confirm('Ganti semua data saat ini dengan isi file "' + file.name + '"?' + (sync.username ? ' Data di akun juga akan diganti.' : ''))) return;
+      replaceState(data);
+      resetForm(); renderAll();
       setMsg($('dataMsg'), 'Data dipulihkan: ' + state.holdings.length + ' item emas, ' + state.prices.length + ' riwayat harga.', true);
     } catch (err) {
       setMsg($('dataMsg'), 'Gagal membaca file: ' + err.message, false);
     }
   });
   $('btnClearAll').addEventListener('click', () => {
-    if (!confirm('Hapus SEMUA data emas dan riwayat harga di browser ini? Tindakan ini tidak bisa dibatalkan.')) return;
-    state = { holdings: [], prices: [], activePriceId: null };
-    save(); resetForm(); renderAll();
+    if (!confirm('Hapus SEMUA data emas dan riwayat harga' + (sync.username ? ' di perangkat ini DAN di akun ' + sync.username : ' di browser ini') + '? Tindakan ini tidak bisa dibatalkan.')) return;
+    replaceState(emptyState());
+    resetForm(); renderAll();
     setMsg($('dataMsg'), 'Semua data dihapus.', true);
   });
+
+  // Ganti seluruh data (impor / hapus semua); item lama ditandai terhapus agar ikut hilang di cloud
+  function replaceState(next) {
+    next = normalizeState(next);
+    const now = new Date().toISOString();
+    const keep = new Set(next.holdings.map(h => h.id).concat(next.prices.map(p => p.id)));
+    const deleted = Object.assign({}, state.deleted, next.deleted);
+    for (const x of state.holdings.concat(state.prices)) if (!keep.has(x.id)) deleted[x.id] = now;
+    for (const id of keep) delete deleted[id];
+    next.holdings.forEach(h => { h.updatedAt = now; });
+    next.deleted = deleted;
+    state = next;
+    save();
+  }
+
+  /* ---------- Akun & sinkron cloud (Cloudflare Worker + D1) ---------- */
+  const SYNC_KEY = 'kalkulatorEmas.sync';
+  const TOMBSTONE_DAYS = 180;
+  const PBKDF2_ITER = 100000;
+  let sync = loadSync();          // { username, version, dirty, lastUser }
+  let pushTimer = null, syncing = false, syncAgain = false, lastPull = 0;
+  let authMode = 'login';
+
+  function loadSync() {
+    try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveSync() { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); }
+
+  async function api(method, path, body) {
+    let res;
+    try {
+      res = await fetch(path, {
+        method,
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', 'x-requested-with': 'kalkulator-emas' },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+    } catch (e) {
+      const er = new Error('Tidak bisa terhubung ke server.'); er.offline = true; throw er;
+    }
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* bukan JSON */ }
+    return { status: res.status, ok: res.ok, data };
+  }
+
+  // Password di-stretch di browser (PBKDF2) agar server cukup 1x SHA-256 (hemat CPU Worker)
+  async function deriveAuthKey(username, password) {
+    const te = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', te.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('kalkulator-emas|' + username), iterations: PBKDF2_ITER },
+      key, 256);
+    return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  const payload = s => ({ holdings: s.holdings, prices: s.prices, activePriceId: s.activePriceId, deleted: s.deleted });
+  const itemTime = x => Date.parse(x.updatedAt || x.savedAt || x.createdAt || 0) || 0;
+
+  // Gabungkan data lokal & cloud per item: versi terbaru menang, item terhapus tidak muncul lagi
+  function mergeStates(local, remote) {
+    remote = normalizeState(remote);
+    const cutoff = Date.now() - TOMBSTONE_DAYS * 86400000;
+    const deleted = {};
+    for (const src of [remote.deleted, local.deleted]) {
+      for (const id in src) {
+        if (Date.parse(src[id]) < cutoff) continue;
+        if (!deleted[id] || deleted[id] < src[id]) deleted[id] = src[id];
+      }
+    }
+    const mergeList = (mine, theirs) => {
+      const m = new Map();
+      for (const x of theirs.concat(mine)) {   // milik lokal belakangan → menang jika waktunya sama
+        if (!x || !x.id || deleted[x.id]) continue;
+        const cur = m.get(x.id);
+        if (!cur || itemTime(x) >= itemTime(cur)) m.set(x.id, x);
+      }
+      return Array.from(m.values());
+    };
+    const holdings = mergeList(local.holdings, remote.holdings)
+      .sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
+    const prices = mergeList(local.prices, remote.prices)
+      .sort((a, b) => itemTime(b) - itemTime(a)).slice(0, MAX_PRICE_HISTORY);
+    let activePriceId = local.activePriceId;
+    if (!prices.some(p => p.id === activePriceId)) activePriceId = null;
+    return { holdings, prices, activePriceId, deleted };
+  }
+
+  function markDirty() {
+    if (!sync.username) return;
+    sync.dirty = true; saveSync();
+    setSyncStatus('pending');
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(syncNow, 1200);
+  }
+
+  function setSyncStatus(kind, detail) {
+    const pill = $('syncPill');
+    const map = {
+      local: ['Hanya di perangkat ini', ''],
+      pending: ['Menunggu sinkron…', ''],
+      busy: ['Menyinkronkan…', ''],
+      ok: ['✓ Tersimpan di cloud', 'ok'],
+      offline: ['Offline – tersimpan lokal', 'err'],
+      error: ['Gagal sinkron', 'err'],
+      expired: ['Sesi berakhir – masuk lagi', 'err']
+    };
+    const v = map[kind] || map.local;
+    pill.textContent = v[0];
+    pill.className = 'sync-pill ' + v[1];
+    pill.title = detail || '';
+  }
+
+  async function syncNow() {
+    clearTimeout(pushTimer);
+    if (!sync.username) return;
+    if (syncing) { syncAgain = true; return; }
+    syncing = true;
+    setSyncStatus('busy');
+    try {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        if (!sync.dirty) {
+          const r = await api('GET', '/api/data');
+          if (r.status === 401) return sessionExpired();
+          if (!r.ok) throw new Error(r.data.error || 'HTTP ' + r.status);
+          lastPull = Date.now();
+          if (r.data.version === sync.version) break;
+          const merged = mergeStates(state, r.data.data);
+          const changed = JSON.stringify(payload(merged)) !== JSON.stringify(payload(normalizeState(r.data.data)));
+          state = merged; saveLocal(); renderAll();
+          sync.version = r.data.version; sync.dirty = changed; saveSync();
+          if (!changed) break;
+          continue;
+        }
+        const r = await api('PUT', '/api/data', { data: payload(state), baseVersion: sync.version || 0 });
+        if (r.status === 401) return sessionExpired();
+        if (r.status === 409) {
+          state = mergeStates(state, r.data.data); saveLocal(); renderAll();
+          sync.version = r.data.version; saveSync();
+          continue;   // kirim ulang hasil gabungan
+        }
+        if (!r.ok) throw new Error(r.data.error || 'HTTP ' + r.status);
+        sync.version = r.data.version; sync.dirty = false; saveSync();
+        lastPull = Date.now();
+        break;
+      }
+      setSyncStatus(sync.dirty ? 'pending' : 'ok');
+    } catch (e) {
+      setSyncStatus(e.offline ? 'offline' : 'error', e.message);
+    } finally {
+      syncing = false;
+      if (syncAgain) { syncAgain = false; syncNow(); }
+    }
+  }
+
+  function sessionExpired() {
+    sync = { lastUser: sync.username || sync.lastUser, wasDirty: !!sync.dirty };
+    saveSync();
+    renderAccount();
+    setSyncStatus('expired');
+  }
+
+  function renderAccount() {
+    const logged = !!sync.username;
+    $('whoAmI').hidden = !logged;
+    $('whoAmI').textContent = logged ? sync.username : '';
+    $('btnLogout').hidden = !logged;
+    $('btnLogin').hidden = logged;
+    if (!logged && $('syncPill').textContent.indexOf('Sesi') !== 0) setSyncStatus('local');
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    const reg = mode === 'register';
+    $('tabLogin').classList.toggle('active', !reg);
+    $('tabRegister').classList.toggle('active', reg);
+    $('aPass2Wrap').hidden = !reg;
+    $('aPass2').required = reg;
+    $('aPass').autocomplete = reg ? 'new-password' : 'current-password';
+    $('btnAuthSubmit').textContent = reg ? 'Daftar' : 'Masuk';
+    $('authHint').textContent = reg
+      ? 'Password minimal 8 karakter. Tidak ada fitur lupa password, jadi simpan baik-baik.'
+      : 'Masuk agar data emas tersimpan di cloud dan sama di semua perangkat.';
+    $('authMsg').textContent = '';
+  }
+
+  $('btnLogin').addEventListener('click', () => {
+    setAuthMode('login');
+    if (sync.lastUser) $('aUser').value = sync.lastUser;
+    $('authDialog').showModal();
+  });
+  $('tabLogin').addEventListener('click', () => setAuthMode('login'));
+  $('tabRegister').addEventListener('click', () => setAuthMode('register'));
+  $('btnAuthCancel').addEventListener('click', () => $('authDialog').close());
+
+  $('authForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('authMsg');
+    const username = $('aUser').value.trim().toLowerCase();
+    const password = $('aPass').value;
+    if (!/^[a-z0-9_.-]{3,32}$/.test(username)) {
+      setMsg(msg, 'Username 3–32 karakter: huruf, angka, titik, garis bawah atau strip (tanpa spasi).', false); return;
+    }
+    if (password.length < 8) { setMsg(msg, 'Password minimal 8 karakter.', false); return; }
+    if (authMode === 'register' && password !== $('aPass2').value) { setMsg(msg, 'Ulangi password tidak sama.', false); return; }
+    if (!window.crypto || !crypto.subtle) { setMsg(msg, 'Browser tidak mendukung (butuh HTTPS).', false); return; }
+
+    const btn = $('btnAuthSubmit');
+    btn.disabled = true;
+    setMsg(msg, 'Memproses…', true);
+    try {
+      const authKey = await deriveAuthKey(username, password);
+      const r = await api('POST', authMode === 'register' ? '/api/register' : '/api/login', { username, authKey });
+      if (!r.ok) { setMsg(msg, r.data.error || ('Gagal (HTTP ' + r.status + ')'), false); return; }
+
+      // data lokal milik akun lain? tanyakan dulu sebelum digabung
+      const hasLocal = state.holdings.length || state.prices.length;
+      if (hasLocal && sync.lastUser && sync.lastUser !== r.data.username &&
+          !confirm('Data di perangkat ini sebelumnya milik akun "' + sync.lastUser + '". Gabungkan ke akun "' + r.data.username + '"?\n\nPilih "Batal" untuk membuang data lokal tersebut.')) {
+        state = emptyState(); saveLocal();
+      }
+      sync = { username: r.data.username, version: 0, dirty: !!(state.holdings.length || state.prices.length), lastUser: r.data.username };
+      saveSync();
+      $('aPass').value = ''; $('aPass2').value = '';
+      $('authDialog').close();
+      renderAccount();
+      await syncNow();
+      renderAll();
+    } catch (err) {
+      setMsg(msg, err.message, false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('btnLogout').addEventListener('click', async () => {
+    if (sync.dirty) await syncNow();
+    if (sync.dirty && !confirm('Ada perubahan yang belum tersimpan di cloud dan akan hilang. Tetap keluar?')) return;
+    try { await api('POST', '/api/logout', {}); } catch (e) { /* tetap keluar secara lokal */ }
+    sync = { lastUser: sync.username };
+    saveSync();
+    // data dihapus dari perangkat ini (tetap aman di akun)
+    state = emptyState(); saveLocal();
+    resetForm(); renderAll(); renderAccount();
+    setSyncStatus('local');
+  });
+
+  // tarik data terbaru saat kembali ke tab / online lagi
+  document.addEventListener('visibilitychange', () => {
+    if (!sync.username) return;
+    if (document.visibilityState === 'hidden' && sync.dirty) syncNow();
+    if (document.visibilityState === 'visible' && Date.now() - lastPull > 15000) syncNow();
+  });
+  window.addEventListener('online', () => { if (sync.username) syncNow(); });
 
   // sinkron jika dibuka di beberapa tab
   window.addEventListener('storage', e => {
     if (e.key === STORAGE_KEY) { state = load(); renderAll(); }
+    if (e.key === SYNC_KEY) { sync = loadSync(); renderAccount(); }
   });
 
   renderAll();
+  renderAccount();
+  if (sync.username) syncNow();
 })();
 </script>
 </body>
